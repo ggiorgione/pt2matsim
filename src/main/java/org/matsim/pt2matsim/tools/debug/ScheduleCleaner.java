@@ -290,6 +290,34 @@ public final class ScheduleCleaner {
 	}
 
 	/**
+	 * Removes transit routes with fewer than minDepartures departures, then removes
+	 * now-empty transit lines. Modifies the schedule in place.
+	 *
+	 * @param schedule      the schedule to filter
+	 * @param minDepartures routes with fewer departures than this are removed
+	 */
+	public static void removeRoutesWithFewDepartures(TransitSchedule schedule, int minDepartures) {
+		log.info("... Removing transit routes with fewer than " + minDepartures + " departures"); // log threshold so it appears in run output
+		int removedRoutes = 0; // count routes removed for reporting
+		int removedLines  = 0; // count lines that become empty and are also removed
+
+		for (TransitLine line : new ArrayList<>(schedule.getTransitLines().values())) { // copy to list so we can remove while iterating
+			for (TransitRoute route : new ArrayList<>(line.getRoutes().values())) { // copy route list for same reason
+				if (route.getDepartures().size() < minDepartures) { // check departure count against threshold
+					line.removeRoute(route); // remove the sparse route from its line
+					removedRoutes++; // increment counter
+				}
+			}
+			if (line.getRoutes().isEmpty()) { // if all routes were removed the line is now empty
+				schedule.removeTransitLine(line); // remove the empty line to keep schedule consistent
+				removedLines++; // increment counter
+			}
+		}
+
+		log.info("... " + removedRoutes + " routes removed, " + removedLines + " empty lines removed"); // summary
+	}
+
+	/**
 	 * Removes duplicate departures (with the same departure time)
 	 * from a transit route.
 	 */
